@@ -5,6 +5,7 @@ Asignatura: Programación Back End (Evaluación 1 y Evaluación 2)
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -62,6 +63,10 @@ INSTALLED_APPS = [
 
     # Aplicación principal del negocio Yummi Catu
     'reposteria.apps.ReposteriaConfig',
+
+    # Django REST Framework y Simple JWT (Evaluación 4)
+    'rest_framework',
+    'rest_framework_simplejwt',
 ]
 
 MIDDLEWARE = [
@@ -176,3 +181,27 @@ LOGOUT_REDIRECT_URL = 'index'
 # En desarrollo los correos de recuperación de contraseña se muestran en la consola
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'Yummi Catu <contacto@yummicatu.cl>'
+
+# 12. Configuración de Django REST Framework y JWT (Evaluación 4)
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'ROTATE_REFRESH_TOKENS': False,
+    'BLACKLIST_AFTER_ROTATION': False,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+# Límites de seguridad para sincronización offline (Evaluación 4)
+SYNC_OFFLINE_MAX_BYTES = 5 * 1024 * 1024  # 5 MB máximo por archivo JSON
+SYNC_OFFLINE_MAX_RECORDS = 1000           # Máximo de registros por lote

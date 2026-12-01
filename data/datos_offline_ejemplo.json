@@ -1,0 +1,54 @@
+{
+  "productos": [
+    {
+      "id": 101,
+      "nombre": "Frutillas con Crema y Pistacho",
+      "categoria": "Frutillas con crema",
+      "descripcion": "Frutillas frescas seleccionadas con crema Chantilly artesanal y crumble de pistacho tostado.",
+      "foto": "img/productos/frutillas_tradicionales.jpg",
+      "precio": 5900,
+      "destacado": true
+    },
+    {
+      "id": 102,
+      "nombre": "Mini Tarta de Maracuyá",
+      "categoria": "Tartas",
+      "descripcion": "Base crocante de masa sablée rellena con mousse cítrica de maracuyá natural.",
+      "foto": "img/productos/pie_de_limon.jpg",
+      "precio": 12900,
+      "destacado": false
+    }
+  ],
+  "clientes": [
+    {
+      "run_cliente": "19111222-9",
+      "nombre_cliente": "Camila",
+      "apellido": "Rojas",
+      "correo": "camila.rojas@ejemplo.cl",
+      "telefono": "+56987654321"
+    },
+    {
+      "run_cliente": "20333444-3",
+      "nombre_cliente": "Matías",
+      "apellido": "Vera",
+      "correo": "matias.vera@ejemplo.cl",
+      "telefono": "+56976543210"
+    }
+  ],
+  "solicitudes": [
+    {
+      "run_cliente": "19111222-9",
+      "id_producto": 101,
+      "detalle": "Encargo tomado en terreno: sin azúcar añadida, entrega viernes 16:00.",
+      "cantidad": 3,
+      "estado": "pendiente"
+    },
+    {
+      "run_cliente": "20333444-3",
+      "id_producto": 102,
+      "detalle": "Encargo tomado en terreno: tarjeta con dedicatoria Feliz Cumpleaños.",
+      "cantidad": 1,
+      "estado": "confirmada"
+    }
+  ]
+}

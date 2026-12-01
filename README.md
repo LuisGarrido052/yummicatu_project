@@ -72,6 +72,28 @@ python manage.py test --settings=yummicatu_project.settings_test
 
 Usan SQLite en memoria, así que no necesitan XAMPP ni `.env`.
 
+## API RESTful, JWT y Sincronización Offline (Evaluación 4)
+
+Todos los endpoints de la API requieren autenticación mediante token JWT (`Authorization: Bearer <access_token>`).
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/token/` | Obtiene par de tokens (`access` y `refresh`) con `username` y `password` |
+| `POST` | `/api/token/refresh/` | Renueva el `access` token usando `refresh` |
+| `GET`, `POST` | `/api/productos/` | Lista o crea productos |
+| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/productos/<id>/` | Detalle, actualización o eliminación de producto (`409` si tiene pedidos) |
+| `GET`, `POST` | `/api/clientes/` | Lista o crea clientes (valida RUN chileno) |
+| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/clientes/<run>/` | Detalle, actualización o eliminación de cliente |
+| `GET`, `POST` | `/api/solicitudes/` | Lista o crea solicitudes de encargo |
+| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/solicitudes/<id>/` | Detalle, actualización o eliminación de solicitud |
+| `POST` | `/api/sync/` | Carga masiva offline desde archivo `.json` (`archivo` en `form-data`) o JSON directo |
+
+También existe el comando CLI equivalente para sincronización offline:
+
+```bash
+python manage.py sync_offline data/datos_offline_ejemplo.json
+```
+
 ## Uso de inteligencia artificial
 
 Ver [docs/anexo_ia.md](docs/anexo_ia.md).

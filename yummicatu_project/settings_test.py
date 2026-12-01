@@ -6,7 +6,7 @@ Uso: python manage.py test --settings=yummicatu_project.settings_test
 import os
 
 # Valores solo para las pruebas: no requieren un .env ni MySQL
-os.environ.setdefault('SECRET_KEY', 'clave-solo-para-pruebas')
+os.environ.setdefault('SECRET_KEY', 'clave-solo-para-pruebas-yummicatu-32bytes-min')
 os.environ.setdefault('DB_NAME', 'pruebas')
 os.environ.setdefault('DB_USER', 'pruebas')
 

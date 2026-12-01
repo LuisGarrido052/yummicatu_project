@@ -8,6 +8,10 @@ python-dotenv>=1.0.0
 # Conector MySQL / MariaDB compatible con XAMPP en Windows (Evaluación 2):
 pymysql>=1.1.0
 
+# API RESTful y autenticación JWT (Evaluación 4):
+djangorestframework>=3.15.0
+djangorestframework-simplejwt>=5.3.0
+
 # Alternativas de conectores:
 # mysqlclient>=2.2.4
 # psycopg2-binary>=2.9.9   # Para PostgreSQL

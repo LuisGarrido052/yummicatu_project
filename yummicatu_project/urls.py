@@ -18,6 +18,9 @@ urlpatterns = [
 
     # Enrutamiento de la aplicación principal 'reposteria' (Evaluación 1 y 2)
     path('', include('reposteria.urls')),
+
+    # API RESTful con JWT y Sincronización Offline (Evaluación 4)
+    path('api/', include('reposteria.api.urls')),
 ]
 
 # Configuración para servir archivos multimedia y estáticos en modo de desarrollo (DEBUG=True)

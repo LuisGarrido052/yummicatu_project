@@ -171,3 +171,42 @@ Anthropic. (2026). *Claude* [Modelo de lenguaje de gran tamaño]. https://claude
 Django Software Foundation. (2025). *Using the Django authentication system*. Django documentation. https://docs.djangoproject.com/en/5.2/topics/auth/default/
 
 Django Software Foundation. (2025). *Model field reference: ForeignKey.on_delete*. Django documentation. https://docs.djangoproject.com/en/5.2/ref/models/fields/#django.db.models.ForeignKey.on_delete
+
+---
+
+# Evaluación 4: API RESTful con JWT y Sincronización Offline
+
+Durante el desarrollo de la Evaluación 4 se utilizó asistencia de IA para:
+1. **Seguridad al procesar archivos JSON masivos y configuración JWT** (Criterio 3.1.2, Indicador 5).
+2. **Optimización y refactorización de la lógica de inserción masiva offline** (Criterio 3.1.4, Indicador 11).
+
+## Prompt 8 · Evaluación 4 · Recomendaciones de seguridad para JSON masivo y JWT
+
+> "Recomendaciones de seguridad al procesar archivos JSON masivos en Django y proteger una API RESTful con JWT (SimpleJWT)."
+
+### Recomendaciones aplicadas en el código
+1. **Límite de tamaño de archivo (`SYNC_OFFLINE_MAX_BYTES`) y límite de registros (`SYNC_OFFLINE_MAX_RECORDS`):** En `yummicatu_project/settings.py` y `reposteria/api/views.py` (`SyncOfflineAPIView`) se limita cada carga a 5 MB y 1.000 registros por lote para prevenir agotamiento de memoria (OOM) y denegación de servicio (DoS).
+2. **Validación de extensión, codificación y parseo seguro:** Se exige extensión `.json`, decodificación estricta `UTF-8` (`UnicodeDecodeError` -> HTTP 400) y parseo con `json.loads` (`JSONDecodeError` -> HTTP 400).
+3. **Validación estricta de esquema y tipos antes de tocar la base de datos:** Todos los registros se validan previamente con serializadores DRF (`SyncProductoItemSerializer`, `SyncClienteItemSerializer`, `SyncSolicitudItemSerializer`), incluyendo la validación del dígito verificador del RUN chileno (`validar_run`), precios positivos y cantidades >= 1. Si un registro está corrupto, se rechaza el lote completo con HTTP 400 sin insertar datos parciales.
+4. **Atomicidad transaccional (`transaction.atomic()`):** Toda la sincronización corre dentro de una transacción única para evitar estados inconsistentes ante fallos intermedios.
+5. **Autenticación JWT obligatoria y protección de endpoints:** `JWTAuthentication` e `IsAuthenticated` configurados como métodos por defecto en `REST_FRAMEWORK` (`settings.py`) y explícitamente en `ProductoViewSet`, `ClienteViewSet`, `SolicitudViewSet` y `SyncOfflineAPIView`. La clave `SECRET_KEY` se mantiene aislada en `.env` y los tokens `Bearer` tienen expiración acotada (`ACCESS_TOKEN_LIFETIME = 60 min`, `REFRESH_TOKEN_LIFETIME = 1 day`).
+
+## Prompt 9 · Evaluación 4 · Optimización de inserción masiva (Desafío Offline)
+
+> "Optimiza la lógica de inserción masiva de registros desde un archivo JSON offline en Django ORM para evitar consultas N+1, mantener la integridad referencial y garantizar atomicidad."
+
+### Refactorización y optimización aplicada (`reposteria/api/sync_service.py`)
+- **Problema del enfoque ingenuo (N+1 queries):** Iterar registro por registro ejecutando `Producto.objects.get(...)`, `Cliente.objects.update_or_create(...)` y `Solicitud.objects.create(...)` genera múltiples consultas SQL por cada fila (O(N) round-trips a MySQL/SQLite), además de dejar datos a medio insertar si falla el último registro.
+- **Solución refactorizada:**
+  1. **Separación de responsabilidades:** Se extrajo la lógica a `reposteria/api/sync_service.py` (`ejecutar_sincronizacion_offline`), compartida entre el endpoint `/api/sync/` y el comando CLI `manage.py sync_offline`.
+  2. **Precarga en memoria (`in_bulk`):** Antes de construir los objetos `Solicitud`, `Cliente` y `Producto`, se consultan en lote las claves existentes con `.in_bulk(...)` obteniendo diccionarios en memoria para resolución O(1) sin consultas N+1.
+  3. **Operaciones por lote (`bulk_create` y `bulk_update`):** Los registros nuevos se insertan en una sola sentencia SQL por entidad con `bulk_create`, y los existentes se actualizan con `bulk_update`.
+  4. **Preservación de reglas de negocio:** Como `bulk_create` no invoca `Model.save()`, `_sincronizar_solicitudes` congela explícitamente `precio_unitario` desde el producto asociado antes de insertar.
+  5. **Integridad al eliminar (`ProtectedError`):** En `ProductoViewSet.destroy()` se captura `ProtectedError` y se responde HTTP `409 Conflict` en JSON cuando un producto tiene solicitudes asociadas.
+
+## Referencias adicionales (APA 7.ª edición)
+
+Django REST Framework. (2025). *Serializers, ViewSets and Permissions*. https://www.django-rest-framework.org/
+
+Jazzband. (2025). *Simple JWT: A JSON Web Token authentication plugin for Django REST Framework*. https://django-rest-framework-simplejwt.readthedocs.io/
+
