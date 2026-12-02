@@ -109,7 +109,8 @@ def sync_mysql_to_sqlite():
                               'detalle': solicitud.detalle, 'fecha': solicitud.fecha,
                               'estado': solicitud.estado, 'cantidad': solicitud.cantidad,
                               'fecha_entrega': solicitud.fecha_entrega,
-                              'precio_unitario': solicitud.precio_unitario},
+                              'precio_unitario': solicitud.precio_unitario,
+                              'contingency_key': solicitud.contingency_key},
                 )
         return True
     except Exception:
@@ -166,6 +167,10 @@ def queue_encargo_fallback(*, run, nombre, apellido, correo, telefono, producto_
         idempotency_key=key,
         defaults={'payload': payload, 'estado': 'pendiente'},
     )
+    if created:
+        logger.warning('Pedido recibido en contingencia SQLite: operación=%s', operacion.pk)
+    else:
+        logger.info('Pedido duplicado evitado en contingencia: operación=%s', operacion.pk)
     return operacion, created
 
 
@@ -176,10 +181,19 @@ def procesar_operaciones_pendientes():
         return 0
     procesadas = 0
     try:
-        pendientes = list(OperacionPendiente.objects.using('sqlite_fallback').filter(estado='pendiente'))
+        pendientes = list(OperacionPendiente.objects.using('sqlite_fallback').filter(
+            estado__in=('pendiente', 'procesando', 'fallida')
+        ))
         for operacion in pendientes:
+            reclamadas = OperacionPendiente.objects.using('sqlite_fallback').filter(
+                pk=operacion.pk, estado__in=('pendiente', 'procesando', 'fallida')
+            ).update(estado='procesando')
+            if not reclamadas:
+                continue
+
             payload = operacion.payload or {}
             try:
+                contingency_key = operacion.pk
                 with transaction.atomic(using='default'):
                     cliente, _ = Cliente.objects.using('default').update_or_create(
                         run_cliente=payload['run'],
@@ -187,16 +201,22 @@ def procesar_operaciones_pendientes():
                                   'correo': payload['correo'], 'telefono': payload['telefono']},
                     )
                     producto = Producto.objects.using('default').get(pk=payload['producto_id'])
-                    solicitud = Solicitud.objects.using('default').create(
-                        run_cliente=cliente, id_producto=producto, detalle=payload['detalle'],
-                        cantidad=payload['cantidad'],
+                    solicitud, _ = Solicitud.objects.using('default').get_or_create(
+                        contingency_key=contingency_key,
+                        defaults={
+                            'run_cliente': cliente,
+                            'id_producto': producto,
+                            'detalle': payload['detalle'],
+                            'cantidad': payload['cantidad'],
+                        },
                     )
                 OperacionPendiente.objects.using('sqlite_fallback').filter(pk=operacion.pk).update(
                     estado='sincronizada',
                 )
+                logger.info('Pedido contingente sincronizado: operación=%s solicitud=%s', operacion.pk, solicitud.pk)
                 procesadas += 1
             except Exception:
-                logger.exception('Falló la sincronización de una operación pendiente')
+                logger.exception('Falló la sincronización de una operación pendiente: %s', operacion.pk)
                 OperacionPendiente.objects.using('sqlite_fallback').filter(pk=operacion.pk).update(estado='fallida')
     except Exception:
         logger.exception('No fue posible procesar operaciones pendientes')

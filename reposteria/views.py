@@ -254,13 +254,20 @@ def formulario(request):
             return redirect('formulario')
 
         except DatabaseError:
-            # No se informa un éxito falso: si la BD falla, el encargo NO quedó guardado
             logger.exception('No se pudo guardar la solicitud del formulario de encargos')
-            messages.error(
-                request,
-                'No pudimos registrar tu solicitud por un problema técnico. Inténtalo nuevamente '
-                'o escríbenos por WhatsApp.'
-            )
+            try:
+                operacion, creada = queue_encargo_fallback(
+                    run=run, nombre=nombre, apellido=apellido, correo=correo, telefono=telefono,
+                    producto_id=id_producto or (producto_obj.pk if 'producto_obj' in locals() and producto_obj else ''),
+                    detalle=detalle, cantidad=cantidad,
+                )
+                if creada:
+                    messages.warning(request, 'Tu encargo quedó registrado temporalmente en SQLite y será enviado a MySQL al recuperarse el servicio.')
+                else:
+                    messages.info(request, 'Este encargo ya estaba pendiente de sincronización; no se creó una solicitud duplicada.')
+            except Exception:
+                logger.exception('No fue posible guardar el encargo en la cola SQLite después de perder MariaDB')
+                messages.error(request, 'No pudimos guardar el encargo ni confirmarlo. Inténtalo nuevamente al recuperar MySQL.')
             return render(request, 'reposteria/formulario.html', {**contexto, 'form_data': request.POST})
 
     # Repetir un pedido anterior del propio cliente

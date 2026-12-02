@@ -8,7 +8,7 @@ class DatabaseWriteProtectionMiddleware:
 
     PREFIJOS_ESCRITURA = (
         '/admin/', '/cuentas/', '/mi-cuenta/', '/vendedor/',
-        '/api/mis-solicitudes/', '/api/solicitudes/',
+        '/api/mis-solicitudes/',
     )
 
     def __init__(self, get_response):

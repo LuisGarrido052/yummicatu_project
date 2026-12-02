@@ -203,6 +203,14 @@ class Solicitud(models.Model):
         verbose_name="Precio unitario (CLP)",
         help_text="Se copia del precio del producto al crear la solicitud"
     )
+    contingency_key = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+        verbose_name="Clave de contingencia",
+        help_text="Identificador técnico usado para evitar duplicar pedidos recuperados"
+    )
 
     class Meta:
         verbose_name = "Solicitud de Encargo"
@@ -256,6 +264,7 @@ class OperacionPendiente(models.Model):
         max_length=20,
         choices=[
             ('pendiente', 'Pendiente'),
+            ('procesando', 'Procesando'),
             ('sincronizada', 'Sincronizada'),
             ('fallida', 'Fallida'),
         ],
@@ -277,4 +286,5 @@ class OperacionPendiente(models.Model):
         ordering = ['-fecha_creacion']
 
     def __str__(self):
-        return f"Operación {self.idempotency_key} - Solicitud #{self.solicitud.id}"
+        solicitud = f" - Solicitud #{self.solicitud_id}" if self.solicitud_id else ""
+        return f"Operación {self.idempotency_key}{solicitud}"

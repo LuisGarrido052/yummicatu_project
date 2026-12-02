@@ -6,7 +6,7 @@ Registro de modelos Producto, Cliente y Solicitud con ModelAdmin personalizados.
 
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Producto, Cliente, Solicitud
+from .models import Producto, Cliente, Solicitud, OperacionPendiente
 
 
 @admin.register(Producto)
@@ -60,6 +60,23 @@ class SolicitudAdmin(admin.ModelAdmin):
             return f"{obj.detalle[:50]}..."
         return obj.detalle
     resumen_detalle.short_description = "Detalle"
+
+
+@admin.register(OperacionPendiente)
+class OperacionPendienteAdmin(admin.ModelAdmin):
+    """Vista mínima de solo lectura para operaciones pendientes."""
+    list_display = ('idempotency_key', 'fecha_creacion', 'fecha_actualizacion', 'estado', 'solicitud')
+    list_filter = ('estado', 'fecha_creacion')
+    search_fields = ('idempotency_key', 'estado')
+    readonly_fields = ('idempotency_key', 'solicitud', 'payload', 'estado', 'fecha_creacion', 'fecha_actualizacion')
+    date_hierarchy = 'fecha_creacion'
+    list_per_page = 15
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 # Personalización estética de los títulos del Django Admin

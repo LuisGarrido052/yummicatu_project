@@ -68,7 +68,6 @@ INSTALLED_APPS = [
     'reposteria.apps.ReposteriaConfig',
 
     # Django REST Framework y Simple JWT (Evaluación 4)
-    'rest_framework',
     'rest_framework_simplejwt',
 ]
 

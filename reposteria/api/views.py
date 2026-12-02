@@ -8,6 +8,7 @@ Todos los endpoints están protegidos con JWTAuthentication e IsAuthenticated.
 import json
 
 from django.conf import settings
+from django.db import DatabaseError
 from django.db.models import ProtectedError
 from rest_framework import status, viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -16,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from reposteria.models import Cliente, Producto, Solicitud
+from reposteria.resilience import database_available, queue_encargo_fallback
 
 from .serializers import ClienteSerializer, ProductoSerializer, SolicitudSerializer
 from .sync_service import ejecutar_sincronizacion_offline
@@ -54,11 +56,57 @@ class ClienteViewSet(viewsets.ModelViewSet):
 
 
 class SolicitudViewSet(viewsets.ModelViewSet):
-    """CRUD RESTful para Solicitudes de Encargo de Yummi Catu."""
+    """CRUD RESTful para Solicitudes de Encargo."""
 
     queryset = Solicitud.objects.select_related('run_cliente', 'id_producto').order_by('-fecha')
     serializer_class = SolicitudSerializer
     permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        if not database_available():
+            cliente = serializer.validated_data['run_cliente']
+            producto = serializer.validated_data['id_producto']
+            operacion, creada = queue_encargo_fallback(
+                run=cliente.run_cliente,
+                nombre=cliente.nombre_cliente,
+                apellido=cliente.apellido,
+                correo=cliente.correo,
+                telefono=cliente.telefono,
+                producto_id=producto.pk,
+                detalle=serializer.validated_data['detalle'],
+                cantidad=serializer.validated_data['cantidad'],
+            )
+            return Response({
+                'detail': 'Pedido recibido temporalmente y pendiente de sincronización.',
+                'contingency_key': str(operacion.pk),
+                'creada': creada,
+            }, status=status.HTTP_201_CREATED)
+
+        try:
+            self.perform_create(serializer)
+            headers = self.get_success_headers(serializer.data)
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        except DatabaseError:
+            cliente = serializer.validated_data['run_cliente']
+            producto = serializer.validated_data['id_producto']
+            operacion, creada = queue_encargo_fallback(
+                run=cliente.run_cliente,
+                nombre=cliente.nombre_cliente,
+                apellido=cliente.apellido,
+                correo=cliente.correo,
+                telefono=cliente.telefono,
+                producto_id=producto.pk,
+                detalle=serializer.validated_data['detalle'],
+                cantidad=serializer.validated_data['cantidad'],
+            )
+            return Response({
+                'detail': 'Pedido recibido temporalmente y pendiente de sincronización.',
+                'contingency_key': str(operacion.pk),
+                'creada': creada,
+            }, status=status.HTTP_201_CREATED)
 
 
 class SyncOfflineAPIView(APIView):
